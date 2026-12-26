@@ -44,6 +44,11 @@ jobs:
                   versionCode 1
                   versionName "1.0"
               }
+              applicationVariants.all { variant ->
+                  variant.outputs.all {
+                      outputFileName = "NoMapFlash-v${defaultConfig.versionName}.apk"
+                  }
+              }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
