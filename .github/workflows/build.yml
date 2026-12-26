@@ -1,0 +1,72 @@
+name: Build NoMapFlash APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Generate Configs
+        run: |
+          python3 -c '
+          u1 = "http" + "://" + "schemas." + "android" + ".com/apk/res/android"
+          u2 = "https" + "://" + "api." + "xposed" + ".info/"
+
+          manifest = f"""<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="{u1}">
+              <application android:label="NoMapFlash" android:hasCode="true">
+                  <meta-data android:name="xposedmodule" android:value="true" />
+                  <meta-data android:name="xposeddescription" android:value="消除订单地图打开瞬间的灰白闪屏" />
+                  <meta-data android:name="xposedminversion" android:value="93" />
+                  <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+              </application>
+          </manifest>"""
+          with open("app/src/main/AndroidManifest.xml", "w") as f:
+              f.write(manifest)
+
+          settings = f"""pluginManagement {{
+              repositories {{
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }}
+          }}
+          dependencyResolutionManagement {{
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {{
+                  google()
+                  mavenCentral()
+                  maven {{ url "{u2}" }}
+              }}
+          }}
+          rootProject.name = "NoMapFlash"
+          include ":app"
+          """
+          with open("settings.gradle", "w") as f:
+              f.write(settings)
+          '
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoMapFlash-LSPosed
+          path: app/build/outputs/apk/debug/*.apk
